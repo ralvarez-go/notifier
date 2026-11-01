@@ -23,4 +23,6 @@ Code moved as it was, with imports rewritten to `go.ralvarez.dev/notifier`; no b
 - `postgres`: the store, sqlc-generated queries and the ten goose migrations, with `Migrations`,
   `MigrationsDir` and `SchemaVersionTable` (`notifier_service_schema_version`, the deployed name).
 - `memory`, `channel/{mail,webpush,logging}`, `health`.
+- `notifiertest`: `New()` returns a `Harness` (`Service`, `Repo`, recording `Email` and `Push`) and `Deliver` makes one
+  dispatcher pass, so a consumer's tests send and assert without a database or a service.
 - Tooling copied from `outbox`; `task sqlc:generate` and `task sqlc:check`.

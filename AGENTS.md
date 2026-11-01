@@ -19,7 +19,7 @@ in `notifier-service`. Design: `libraries/go/identity/docs/designs/2026-10-31-ou
   deliveries (`Console`, `Admin`: dead letters, retry, history, export, queue pause, sender book,
   domain checks)
 - `postgres/` (sqlc under `postgres/db`, embedded goose migrations in `postgres/migrations`),
-  `memory/`, `channel/{mail,webpush,logging}`, `health/`
+  `memory/`, `channel/{mail,webpush,logging}`, `health/`, `notifiertest/` (test support; production code must not import it)
 
 ## House rules
 

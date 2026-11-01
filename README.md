@@ -12,6 +12,7 @@ through [`outbox`](https://go.ralvarez.dev/outbox). Pre-release.
 | `notifier/memory` | in-memory store for tests and single-process use |
 | `notifier/channel/{mail,webpush,logging}` | sender routers over `go.ralvarez.dev/email` and `webpush` |
 | `notifier/health` | health checks over the store and worker |
+| `notifier/notifiertest` | test support: a `Service`, `Worker` and dispatcher over `memory` with recording senders; no database |
 
 Apply the schema with `go.ralvarez.dev/pgkit/migrate`:
 `migrate.Config{FS: postgres.Migrations, Dir: postgres.MigrationsDir, TableName: postgres.SchemaVersionTable}`.
