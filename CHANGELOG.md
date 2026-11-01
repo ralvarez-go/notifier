@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-01
+
 Extracted from `notifier-service` (commit `d068628`, the event relay already on `go.ralvarez.dev/outbox`).
 Code moved as it was, with imports rewritten to `go.ralvarez.dev/notifier`; no behaviour changed.
 
@@ -26,3 +28,6 @@ Code moved as it was, with imports rewritten to `go.ralvarez.dev/notifier`; no b
 - `notifiertest`: `New()` returns a `Harness` (`Service`, `Repo`, recording `Email` and `Push`) and `Deliver` makes one
   dispatcher pass, so a consumer's tests send and assert without a database or a service.
 - Tooling copied from `outbox`; `task sqlc:generate` and `task sqlc:check`.
+
+[Unreleased]: https://github.com/ralvarez-go/notifier/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ralvarez-go/notifier/releases/tag/v0.1.0
