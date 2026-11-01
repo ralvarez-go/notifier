@@ -6,9 +6,12 @@ Extracted from `notifier-service`; released as v0.1.0. See [CHANGELOG](../../CHA
 
 ## Doing
 
-Nothing in flight in this repository. `notifier-service` consumes it through a local `replace` on an uncommitted branch until `go.ralvarez.dev/notifier` is served (the `go-vanity` entry is committed, not deployed).
+Parked (2026-11-01). The repository is archived; `go.ralvarez.dev/notifier` v0.1.0 keeps resolving through `go-vanity`. `notifier-service` keeps its delivery domain in its own tree and does not consume this module, so nothing is in flight here. Revive it only if a second app needs the full delivery domain embedded (see the identity design, section 4).
 
 ## Next
+
+Parked with the repository. The items below stay as the record of what a revival would need.
+
 
 - [ ] Move the job queue onto `go.ralvarez.dev/outbox` `Queue`: implement it on the notifier's own `outbox` and `application_queue_state` tables, keep the gate (pause, rate limits through `DeferUntil`, `SentSince`) and run `storetest.RunQueue`. This changes the `Outbox` port, so the library stays v0.x until it is done  #notifier  P2
 - [ ] `Enqueue` joins the ambient transaction when a `Transactor` is set (design 4.2 item 1), the property embedded mode exists for; today `Repository.Enqueue` opens its own transaction  #notifier  P2
