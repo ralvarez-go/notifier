@@ -1,0 +1,51 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gosec
+    - modernize
+    - nilnil
+    - noctx
+    - nolintlint
+    - prealloc
+    - sloglint
+    - testifylint
+    - tparallel
+    - unconvert
+    - unparam
+    - wrapcheck
+  settings:
+    wrapcheck:
+      # These constructors and mappers build or tag the error themselves (a corekit
+      # kind, a pgkit operation name, a permanent/gone mark), so wrapping again
+      # would only repeat the context.
+      ignore-package-globs:
+        - go.ralvarez.dev/corekit
+        - go.ralvarez.dev/pgkit
+        - go.ralvarez.dev/notifier
+        - go.ralvarez.dev/outbox
+      # The domain forwards port errors untouched: the adapters behind these ports
+      # already name the operation and carry the kind the transports map.
+      ignore-interface-regexps:
+        - ^(Inspector|ConsoleStore|TestSender|Pruner|Repository|EmailSender|PushSender)$
+  exclusions:
+    generated: lax
+    paths:
+      - gen
+    rules:
+      - path: '_test\.go'
+        linters:
+          - contextcheck
+          - gosec
+          - noctx
+          - unparam
+          - wrapcheck
+      # The transports hand domain errors unwrapped to a kind mapper that reads the
+      # error's kind; wrapping would hide it from the mapper.
+      - path: 'notifier/transport/(grpc|connect|adminconnect)/'
+        linters:
+          - wrapcheck

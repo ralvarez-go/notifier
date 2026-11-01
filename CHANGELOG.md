@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+Extracted from `notifier-service` (commit `d068628`, the event relay already on `go.ralvarez.dev/outbox`).
+Code moved as it was, with imports rewritten to `go.ralvarez.dev/notifier`; no behaviour changed.
+
+### Added
+
+- The delivery model and ports: `Delivery`, `Channel`, `Status`, `Payload`, `Job`, `Attempt`, `Repository`,
+  `Outbox`, `Pruner`, `EmailSender`, `PushSender`, `Dispatcher`.
+- `Service` (`SendEmail`, `SendPush`, `GetDelivery`, `ListDeliveries`), `Worker` (retry with
+  `outbox.Delay`/`outbox.Jitter`, permanent failures, per-application rate limits through `Defer`),
+  `PollDispatcher`, `Retention`.
+- `EventRelay`, `OutcomeEvent` and `EventSink`: outcome events relayed through `outbox.Relay`.
+- `Console`, `Admin` and the sender book: dead letters, bulk retry and discard, delivery history and export,
+  queue pause and resume, failure statistics, SPF/DKIM/DMARC checks (moved whole because they share one store
+  with the worker; see the design note).
+- `postgres`: the store, sqlc-generated queries and the ten goose migrations, with `Migrations`,
+  `MigrationsDir` and `SchemaVersionTable` (`notifier_service_schema_version`, the deployed name).
+- `memory`, `channel/{mail,webpush,logging}`, `health`.
+- Tooling copied from `outbox`; `task sqlc:generate` and `task sqlc:check`.
