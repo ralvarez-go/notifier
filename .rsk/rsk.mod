@@ -3,6 +3,7 @@ tools = ["claude-code"]
 pinned = ["rsk-guide", "repo-tooling-architect", "go-architect", "docs-architect"]
 
 [skills]
+  ci-cd-architect = "*"
   docs-architect = "*"
   event-driven-architect = "*"
   go-architect = "*"
