@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/notifier/health"
+	"go.ralva.dev/notifier/health"
 )
 
 func TestDialProbe(t *testing.T) {

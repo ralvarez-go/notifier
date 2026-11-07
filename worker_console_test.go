@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // detail reads a delivery's timeline through the memory store.

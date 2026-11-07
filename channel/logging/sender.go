@@ -7,7 +7,7 @@ import (
 	"context"
 	"log/slog"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Sender logs each message it is asked to deliver and reports success.

@@ -15,9 +15,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Repository stores deliveries and their outbox jobs in maps.

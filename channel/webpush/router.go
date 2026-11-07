@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"maps"
 
-	"go.ralvarez.dev/webpush"
+	"go.ralva.dev/webpush"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Router implements notifier.PushSender over per-application VAPID senders.

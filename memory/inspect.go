@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Repository is also the operator console's read-only inspector.

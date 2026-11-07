@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 type fakeInspector struct {

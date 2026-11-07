@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/memory"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/memory"
 )
 
 // gateSender is a thread-safe sender whose email sends can be held open.

@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Probes are the notifier's outbound dependency checks.

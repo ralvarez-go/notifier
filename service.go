@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 )
 
 const (

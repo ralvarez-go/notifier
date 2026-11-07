@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 func TestSenderSettingsValidate(t *testing.T) {

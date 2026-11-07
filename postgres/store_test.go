@@ -9,12 +9,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/corekit"
-	"go.ralvarez.dev/pgkit/migrate"
-	"go.ralvarez.dev/pgkit/pgtest"
+	"go.ralva.dev/corekit"
+	"go.ralva.dev/pgkit/migrate"
+	"go.ralva.dev/pgkit/pgtest"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/postgres"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/postgres"
 )
 
 // newStore starts a throwaway Postgres with the service migrations applied and

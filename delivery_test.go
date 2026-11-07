@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 func TestStatusAndChannelValidate(t *testing.T) {

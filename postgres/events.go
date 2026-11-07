@@ -8,11 +8,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"go.ralvarez.dev/corekit"
-	"go.ralvarez.dev/pgkit"
+	"go.ralva.dev/corekit"
+	"go.ralva.dev/pgkit"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/postgres/db"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/postgres/db"
 )
 
 // The Store is also the event outbox the relay reads.

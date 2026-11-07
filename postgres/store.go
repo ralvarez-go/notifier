@@ -15,11 +15,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralvarez.dev/corekit"
-	"go.ralvarez.dev/pgkit"
+	"go.ralva.dev/corekit"
+	"go.ralva.dev/pgkit"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/postgres/db"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/postgres/db"
 )
 
 // Store implements notifier.Repository and notifier.Outbox.

@@ -67,7 +67,7 @@ type Pruner interface {
 }
 
 // EmailSender delivers one email for an application. The production adapter
-// wraps go.ralvarez.dev/email. An error that reports IsPermanent() is not
+// wraps go.ralva.dev/email. An error that reports IsPermanent() is not
 // retried.
 type EmailSender interface {
 	// SendEmail delivers the email or returns why it could not.
@@ -75,7 +75,7 @@ type EmailSender interface {
 }
 
 // PushSender delivers one web push message for an application. The production
-// adapter wraps go.ralvarez.dev/webpush. An error that reports
+// adapter wraps go.ralva.dev/webpush. An error that reports
 // IsPermanent() is not retried.
 type PushSender interface {
 	// SendPush delivers the push message or returns why it could not.

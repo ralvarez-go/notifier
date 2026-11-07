@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 )
 
 const (

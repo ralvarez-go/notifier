@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/memory"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/memory"
 )
 
 // Harness is a notifier over the in-memory store.

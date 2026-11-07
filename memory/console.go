@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Repository is also the operator console's store.

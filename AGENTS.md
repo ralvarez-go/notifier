@@ -15,7 +15,7 @@ in `notifier-service`. Design: `libraries/go/identity/docs/designs/2026-10-31-ou
 
 - root (`package notifier`): the delivery model, ports (`Repository`, `Outbox`, `Pruner`,
   `EmailSender`, `PushSender`, `Dispatcher`), `Service`, `Worker`, `PollDispatcher`, `Retention`,
-  `EventRelay` (an adapter over `go.ralvarez.dev/outbox`), and the operator operations on
+  `EventRelay` (an adapter over `go.ralva.dev/outbox`), and the operator operations on
   deliveries (`Console`, `Admin`: dead letters, retry, history, export, queue pause, sender book,
   domain checks)
 - `postgres/` (sqlc under `postgres/db`, embedded goose migrations in `postgres/migrations`),
@@ -28,5 +28,5 @@ in `notifier-service`. Design: `libraries/go/identity/docs/designs/2026-10-31-ou
   The goose version table keeps its deployed name, `notifier_service_schema_version`.
 - Deciding whether to notify (rules, preferences) stays in the owning application; the caller
   supplies the recipient and the rendered content.
-- Pre-1.0: the `Outbox` port may move into `go.ralvarez.dev/outbox` (its `Queue`), which would break it.
+- Pre-1.0: the `Outbox` port may move into `go.ralva.dev/outbox` (its `Queue`), which would break it.
 - Additive changes only between tags; TDD; extend a kit only when a second consumer imports it.

@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/memory"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/memory"
 )
 
 // recordingSender records every send and fails on demand.

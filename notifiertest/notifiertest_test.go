@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/notifiertest"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/notifiertest"
 )
 
 func TestSendIsDeliveredByTheNextPassAndRecorded(t *testing.T) {

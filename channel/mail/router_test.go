@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/email"
+	"go.ralva.dev/email"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/channel/mail"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/channel/mail"
 )
 
 // fakeMailer records the messages it is asked to send.

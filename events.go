@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 // EventKind is which fact an OutcomeEvent reports. The names are the last token of
@@ -210,7 +210,7 @@ type EventRelayConfig struct {
 // EventRelay publishes the events the stores recorded, oldest first, and purges
 // the published ones. It is the outbox publisher of the event-driven pattern:
 // at-least-once, with the sink deduplicating on the event id. The loop, backoff,
-// parking and pruning are go.ralvarez.dev/outbox's Relay; this type adapts the
+// parking and pruning are go.ralva.dev/outbox's Relay; this type adapts the
 // notifier's typed events and ports to it.
 type EventRelay struct {
 	store *kitStore

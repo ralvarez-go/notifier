@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/memory"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/memory"
 )
 
 // recordingSink remembers what it published and can be told to fail.

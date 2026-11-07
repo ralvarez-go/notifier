@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"go.ralvarez.dev/corekit"
-	"go.ralvarez.dev/restkit"
+	"go.ralva.dev/corekit"
+	"go.ralva.dev/restkit"
 )
 
 // DeliveryState is the lifecycle state the console shows for a delivery. It

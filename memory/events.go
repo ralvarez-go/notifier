@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // The Repository is also the event outbox the relay reads.

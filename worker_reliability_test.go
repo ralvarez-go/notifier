@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/notifier"
-	"go.ralvarez.dev/notifier/memory"
+	"go.ralva.dev/notifier"
+	"go.ralva.dev/notifier/memory"
 )
 
 // retryWorker is a worker over the fixture with the given jitter source and cap.

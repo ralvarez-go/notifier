@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/webpush"
+	"go.ralva.dev/webpush"
 
-	"go.ralvarez.dev/notifier"
-	pushchannel "go.ralvarez.dev/notifier/channel/webpush"
+	"go.ralva.dev/notifier"
+	pushchannel "go.ralva.dev/notifier/channel/webpush"
 )
 
 // fakeSender records the subscription and notification it is asked to send.

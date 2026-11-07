@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 const (

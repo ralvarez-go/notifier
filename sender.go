@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 )
 
 // SenderSource says where an application's sender settings come from.

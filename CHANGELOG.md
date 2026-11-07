@@ -6,14 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-07
+
 ### Changed
+- **Breaking:** the module path is `go.ralva.dev/notifier` (was `go.ralvarez.dev/notifier`); every import changes. The old host keeps serving the earlier tags. Minor bump.
 
 - The backlog is one file per item now: `docs/backlog/project.md` plus one file per item under `pending/`, `active/`, `done/` and `archive/`, with the item id in the filename. `docs-architect` 1.1.0 documents both layouts (this one and the list). Documentation only: no runtime change.
 
 ## [0.1.0] - 2026-11-01
 
-Extracted from `notifier-service` (commit `d068628`, the event relay already on `go.ralvarez.dev/outbox`).
-Code moved as it was, with imports rewritten to `go.ralvarez.dev/notifier`; no behaviour changed.
+Extracted from `notifier-service` (commit `d068628`, the event relay already on `go.ralva.dev/outbox`).
+Code moved as it was, with imports rewritten to `go.ralva.dev/notifier`; no behaviour changed.
 
 ### Added
 

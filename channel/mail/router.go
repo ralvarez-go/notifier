@@ -10,9 +10,9 @@ import (
 	"net/mail"
 	"strings"
 
-	"go.ralvarez.dev/email"
+	"go.ralva.dev/email"
 
-	"go.ralvarez.dev/notifier"
+	"go.ralva.dev/notifier"
 )
 
 // Sender is one application's outbound mailer and the address it sends from.

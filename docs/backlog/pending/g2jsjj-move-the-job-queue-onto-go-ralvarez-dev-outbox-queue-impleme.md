@@ -1,5 +1,5 @@
 ---
-title: 'Move the job queue onto `go.ralvarez.dev/outbox` `Queue`'
+title: 'Move the job queue onto `go.ralva.dev/outbox` `Queue`'
 priority: p2
 section: notifier
 topics:
