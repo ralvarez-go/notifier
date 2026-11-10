@@ -12,3 +12,7 @@ it. The rule can never match, so the exclusion is dead weight that reads as if i
 
 Delete it (or point it at the packages that really hold unwrapped returns, if the intent was to spare them). Check with
 `task lint` before and after: with no match, the count should not move.
+
+**2026-11-10: done.** Deleted the rule (and its comment) from `.golangci.yml`; `task lint` was 0 findings before and
+stays 0 after, which confirms the exclusion never matched. No code changed.
+
