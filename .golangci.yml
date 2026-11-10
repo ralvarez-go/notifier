@@ -44,8 +44,3 @@ linters:
           - noctx
           - unparam
           - wrapcheck
-      # The transports hand domain errors unwrapped to a kind mapper that reads the
-      # error's kind; wrapping would hide it from the mapper.
-      - path: 'notifier/transport/(grpc|connect|adminconnect)/'
-        linters:
-          - wrapcheck
