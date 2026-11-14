@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"go.ralva.dev/lib/conv"
 	"context"
 	"fmt"
 	"time"
@@ -8,8 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/pgkit"
+	"go.ralva.dev/lib/db/postgres"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres/db"
@@ -36,7 +36,7 @@ func (s *Store) recordFinish(
 	if !s.events {
 		return nil
 	}
-	row, err := q.DeliveryForEvent(ctx, pgkit.UUIDOf(id))
+	row, err := q.DeliveryForEvent(ctx, postgres.UUIDOf(id))
 	if err != nil {
 		return err //nolint:wrapcheck // wrapped by the caller
 	}
@@ -103,13 +103,13 @@ func insertEvent(ctx context.Context, q *db.Queries, event notifier.OutcomeEvent
 	}
 
 	return q.InsertEvent(ctx, db.InsertEventParams{ //nolint:wrapcheck // wrapped by the caller
-		EventID:        pgkit.UUIDOf(id),
+		EventID:        postgres.UUIDOf(id),
 		Kind:           string(event.Kind),
-		AggregateID:    pgkit.UUIDOf(aggregate),
+		AggregateID:    postgres.UUIDOf(aggregate),
 		Application:    event.Application,
 		Channel:        string(event.Channel),
 		IdempotencyKey: event.IdempotencyKey,
-		Attempts:       corekit.SatInt32(event.Attempts),
+		Attempts:       conv.SatInt32(event.Attempts),
 		Reason:         event.Reason,
 		OperatorID:     event.OperatorID,
 		OccurredAt:     event.OccurredAt.UTC(),
@@ -122,10 +122,10 @@ func (s *Store) ClaimEvents(
 	ctx context.Context, now time.Time, limit int, lease time.Duration,
 ) ([]notifier.OutcomeEvent, error) {
 	rows, err := s.q.ClaimEvents(ctx, db.ClaimEventsParams{
-		Now: now, Batch: corekit.SatInt32(limit), LeasedUntil: now.Add(lease),
+		Now: now, Batch: conv.SatInt32(limit), LeasedUntil: now.Add(lease),
 	})
 	if err != nil {
-		return nil, pgkit.MapErr(err, "claim events")
+		return nil, postgres.MapErr(err, "claim events")
 	}
 
 	events := make([]notifier.OutcomeEvent, 0, len(rows))
@@ -154,8 +154,8 @@ func (s *Store) MarkEventPublished(ctx context.Context, id string, now time.Time
 	if err != nil {
 		return fmt.Errorf("postgres: event id: %w", err)
 	}
-	if _, err = s.q.MarkEventPublished(ctx, db.MarkEventPublishedParams{EventID: pgkit.UUIDOf(parsed), At: pgtype.Timestamptz{Time: now.UTC(), Valid: true}}); err != nil {
-		return pgkit.MapErr(err, "mark event published")
+	if _, err = s.q.MarkEventPublished(ctx, db.MarkEventPublishedParams{EventID: postgres.UUIDOf(parsed), At: pgtype.Timestamptz{Time: now.UTC(), Valid: true}}); err != nil {
+		return postgres.MapErr(err, "mark event published")
 	}
 
 	return nil
@@ -167,8 +167,8 @@ func (s *Store) RescheduleEvent(ctx context.Context, id string, next time.Time) 
 	if err != nil {
 		return fmt.Errorf("postgres: event id: %w", err)
 	}
-	if _, err = s.q.RescheduleEvent(ctx, db.RescheduleEventParams{EventID: pgkit.UUIDOf(parsed), NextAttemptAt: next}); err != nil {
-		return pgkit.MapErr(err, "reschedule event")
+	if _, err = s.q.RescheduleEvent(ctx, db.RescheduleEventParams{EventID: postgres.UUIDOf(parsed), NextAttemptAt: next}); err != nil {
+		return postgres.MapErr(err, "reschedule event")
 	}
 
 	return nil
@@ -181,9 +181,9 @@ func (s *Store) ParkEvent(ctx context.Context, id string, at time.Time, reason s
 		return fmt.Errorf("postgres: event id: %w", err)
 	}
 	if _, err = s.q.ParkEvent(ctx, db.ParkEventParams{
-		EventID: pgkit.UUIDOf(parsed), At: pgtype.Timestamptz{Time: at.UTC(), Valid: true}, Reason: reason,
+		EventID: postgres.UUIDOf(parsed), At: pgtype.Timestamptz{Time: at.UTC(), Valid: true}, Reason: reason,
 	}); err != nil {
-		return pgkit.MapErr(err, "park event")
+		return postgres.MapErr(err, "park event")
 	}
 
 	return nil
@@ -191,9 +191,9 @@ func (s *Store) ParkEvent(ctx context.Context, id string, at time.Time, reason s
 
 // FailedEvents returns the parked events, oldest failure first.
 func (s *Store) FailedEvents(ctx context.Context, limit int) ([]notifier.FailedEvent, error) {
-	rows, err := s.q.FailedEvents(ctx, corekit.SatInt32(limit))
+	rows, err := s.q.FailedEvents(ctx, conv.SatInt32(limit))
 	if err != nil {
-		return nil, pgkit.MapErr(err, "failed events")
+		return nil, postgres.MapErr(err, "failed events")
 	}
 
 	events := make([]notifier.FailedEvent, 0, len(rows))
@@ -221,10 +221,10 @@ func (s *Store) RetryFailedEvent(ctx context.Context, id string, now time.Time) 
 		return false, fmt.Errorf("postgres: event id: %w", err)
 	}
 	changed, err := s.q.RetryFailedEvent(ctx, db.RetryFailedEventParams{
-		EventID: pgkit.UUIDOf(parsed), Next: now.UTC(),
+		EventID: postgres.UUIDOf(parsed), Next: now.UTC(),
 	})
 	if err != nil {
-		return false, pgkit.MapErr(err, "retry failed event")
+		return false, postgres.MapErr(err, "retry failed event")
 	}
 
 	return changed > 0, nil
@@ -234,7 +234,7 @@ func (s *Store) RetryFailedEvent(ctx context.Context, id string, now time.Time) 
 func (s *Store) EventBacklog(ctx context.Context) (notifier.EventBacklog, error) {
 	row, err := s.q.EventBacklog(ctx)
 	if err != nil {
-		return notifier.EventBacklog{}, pgkit.MapErr(err, "event backlog")
+		return notifier.EventBacklog{}, postgres.MapErr(err, "event backlog")
 	}
 	backlog := notifier.EventBacklog{Unpublished: int(row.Unpublished), Failed: int(row.Failed)}
 	if row.Unpublished > 0 {
@@ -247,10 +247,10 @@ func (s *Store) EventBacklog(ctx context.Context) (notifier.EventBacklog, error)
 // PruneEvents deletes up to limit published events older than before.
 func (s *Store) PruneEvents(ctx context.Context, before time.Time, limit int) (int, error) {
 	removed, err := s.q.PruneEvents(ctx, db.PruneEventsParams{
-		Before: pgtype.Timestamptz{Time: before.UTC(), Valid: true}, Batch: corekit.SatInt32(limit),
+		Before: pgtype.Timestamptz{Time: before.UTC(), Valid: true}, Batch: conv.SatInt32(limit),
 	})
 	if err != nil {
-		return 0, pgkit.MapErr(err, "prune events")
+		return 0, postgres.MapErr(err, "prune events")
 	}
 
 	return int(removed), nil

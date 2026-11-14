@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 )
@@ -105,10 +105,10 @@ func TestUpdateSenderRefusesWhatItCannotApply(t *testing.T) {
 		_, _, err := f.console.UpdateSender(t.Context(), "op-1", settings)
 		require.Error(t, err, name)
 	}
-	var coreErr *corekit.Error
+	var coreErr *errkind.Error
 	_, _, err := f.console.UpdateSender(t.Context(), "op-1", notifier.SenderSettings{Application: "ghost", From: "a@example.org"})
 	require.ErrorAs(t, err, &coreErr)
-	require.Equal(t, corekit.KindNotFound, coreErr.Kind)
+	require.Equal(t, errkind.KindNotFound, coreErr.Kind)
 
 	_, ok := f.book.Sender("finance")
 	require.False(t, ok, "a refused edit saves nothing")

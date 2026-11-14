@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 )
@@ -75,7 +75,7 @@ func (r *Repository) Get(_ context.Context, application, id string) (notifier.De
 
 	delivery, ok := r.byID[id]
 	if !ok || delivery.Application != application {
-		return notifier.Delivery{}, corekit.New(corekit.KindNotFound, errors.New("delivery not found"))
+		return notifier.Delivery{}, errkind.New(errkind.KindNotFound, errors.New("delivery not found"))
 	}
 
 	return delivery, nil
@@ -141,7 +141,7 @@ func (r *Repository) Enqueue(
 
 	key := keyID(delivery.Application, delivery.IdempotencyKey)
 	if _, taken := r.byKey[key]; taken {
-		return notifier.Delivery{}, corekit.New(corekit.KindConflict, errors.New("idempotency key already used"))
+		return notifier.Delivery{}, errkind.New(errkind.KindConflict, errors.New("idempotency key already used"))
 	}
 
 	r.byID[delivery.ID] = delivery
@@ -219,7 +219,7 @@ func (r *Repository) Finish(
 
 	j, ok := r.jobs[id]
 	if !ok {
-		return corekit.New(corekit.KindNotFound, errors.New("job not found"))
+		return errkind.New(errkind.KindNotFound, errors.New("job not found"))
 	}
 	if j.done {
 		// A repeat changes nothing and announces nothing.
@@ -253,7 +253,7 @@ func (r *Repository) Reschedule(
 
 	j, ok := r.jobs[id]
 	if !ok {
-		return corekit.New(corekit.KindNotFound, errors.New("job not found"))
+		return errkind.New(errkind.KindNotFound, errors.New("job not found"))
 	}
 	if j.done {
 		// A worker that outlived its lease reports after another one finished the

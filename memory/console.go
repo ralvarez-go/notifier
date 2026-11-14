@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 )
@@ -25,7 +25,7 @@ func (r *Repository) Detail(_ context.Context, id string) (notifier.DeliveryDeta
 
 	delivery, ok := r.byID[id]
 	if !ok {
-		return notifier.DeliveryDetail{}, corekit.New(corekit.KindNotFound, errors.New("delivery not found"))
+		return notifier.DeliveryDetail{}, errkind.New(errkind.KindNotFound, errors.New("delivery not found"))
 	}
 
 	meta := notifier.PayloadMeta{Channel: delivery.Channel, IdempotencyKey: delivery.IdempotencyKey}

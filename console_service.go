@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 )
 
 const (
@@ -96,7 +96,7 @@ func NewConsole(cfg ConsoleConfig) *Console {
 
 // invalid is a KindInvalid error with the message.
 func invalid(message string) error {
-	return corekit.New(corekit.KindInvalid, errors.New(message))
+	return errkind.New(errkind.KindInvalid, errors.New(message))
 }
 
 // Detail returns a delivery with its attempt timeline and payload metadata. The
@@ -125,7 +125,7 @@ func (c *Console) audit(ctx context.Context, action, operator string, attrs ...a
 func (c *Console) app(name string) (AppInfo, error) {
 	info, ok := c.cfg.Catalog.Application(name)
 	if !ok {
-		return AppInfo{}, corekit.New(corekit.KindNotFound, errors.New("application not configured"))
+		return AppInfo{}, errkind.New(errkind.KindNotFound, errors.New("application not configured"))
 	}
 
 	return info, nil

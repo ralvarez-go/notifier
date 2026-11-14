@@ -10,7 +10,7 @@ import (
 	"net/mail"
 	"strings"
 
-	"go.ralva.dev/email"
+	"go.ralva.dev/lib/email"
 
 	"go.ralva.dev/notifier"
 )

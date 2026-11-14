@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 )
 
 // SenderSource says where an application's sender settings come from.
@@ -249,7 +249,7 @@ func (c *Console) UpdateSender(ctx context.Context, operator string, settings Se
 	settings.From, settings.FromName = strings.TrimSpace(settings.From), strings.TrimSpace(settings.FromName)
 	settings.ReplyTo, settings.DKIMSelector = strings.TrimSpace(settings.ReplyTo), strings.TrimSpace(settings.DKIMSelector)
 	if err = settings.Validate(); err != nil {
-		return AppInfo{}, DomainReport{}, corekit.New(corekit.KindInvalid, err)
+		return AppInfo{}, DomainReport{}, errkind.New(errkind.KindInvalid, err)
 	}
 	settings.UpdatedAt, settings.UpdatedBy = c.cfg.Now().UTC(), operator
 

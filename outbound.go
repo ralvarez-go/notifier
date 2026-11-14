@@ -3,7 +3,7 @@ package notifier
 import (
 	"errors"
 
-	"go.ralva.dev/outbox"
+	"go.ralva.dev/lib/outbox"
 )
 
 // Payload is the content of one queued send, stored with its outbox job so the

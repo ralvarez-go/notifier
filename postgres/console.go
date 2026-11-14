@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/pgkit"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/db/postgres"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres/db"
@@ -27,13 +27,13 @@ var _ notifier.ConsoleStore = (*Store)(nil)
 func (s *Store) Detail(ctx context.Context, id string) (notifier.DeliveryDetail, error) {
 	parsed, err := uuid.Parse(id)
 	if err != nil {
-		return notifier.DeliveryDetail{}, corekit.New(corekit.KindNotFound, errors.New("delivery not found"))
+		return notifier.DeliveryDetail{}, errkind.New(errkind.KindNotFound, errors.New("delivery not found"))
 	}
-	key := pgkit.UUIDOf(parsed)
+	key := postgres.UUIDOf(parsed)
 
 	row, err := s.q.GetDeliveryByID(ctx, key)
 	if err != nil {
-		return notifier.DeliveryDetail{}, pgkit.MapErr(err, "get delivery")
+		return notifier.DeliveryDetail{}, postgres.MapErr(err, "get delivery")
 	}
 	delivery := toDelivery(row)
 	detail := notifier.DeliveryDetail{
@@ -50,17 +50,17 @@ func (s *Store) Detail(ctx context.Context, id string) (notifier.DeliveryDetail,
 			detail.Meta.NextRetryAt = job.NextAttemptAt.UTC()
 		}
 	case !errors.Is(err, pgx.ErrNoRows):
-		return notifier.DeliveryDetail{}, pgkit.MapErr(err, "get job state")
+		return notifier.DeliveryDetail{}, postgres.MapErr(err, "get job state")
 	}
 
 	attempts, err := s.q.ListAttempts(ctx, key)
 	if err != nil {
-		return notifier.DeliveryDetail{}, pgkit.MapErr(err, "list attempts")
+		return notifier.DeliveryDetail{}, postgres.MapErr(err, "list attempts")
 	}
 	detail.Attempts = make([]notifier.AttemptRecord, 0, len(attempts))
 	for _, attempt := range attempts {
 		detail.Attempts = append(detail.Attempts, notifier.AttemptRecord{
-			ID:            pgkit.UUIDString(attempt.ID),
+			ID:            postgres.UUIDString(attempt.ID),
 			No:            int(attempt.AttemptNo),
 			StartedAt:     attempt.StartedAt.UTC(),
 			Took:          time.Duration(attempt.DurationMs) * time.Millisecond,
@@ -81,7 +81,7 @@ func (s *Store) DeadLetterReasons(ctx context.Context, filter notifier.AdminFilt
 		Search:      searchPattern(filter.Search),
 	})
 	if err != nil {
-		return nil, pgkit.MapErr(err, "count dead-letter reasons")
+		return nil, postgres.MapErr(err, "count dead-letter reasons")
 	}
 
 	out := make([]notifier.ReasonCount, 0, len(rows))
@@ -101,7 +101,7 @@ func (s *Store) RetryDeadLetters(
 	parsed := parseIDs(ids)
 	var moved []pgtype.UUID
 
-	err := pgkit.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err := postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 
 		rows, err := q.RetryDeadLetters(ctx, parsed.keys)
@@ -129,7 +129,7 @@ func (s *Store) RetryDeadLetters(
 		return s.recordRetries(ctx, q, rows, operator, now)
 	})
 	if err != nil {
-		return notifier.BulkResult{}, pgkit.MapErr(err, "retry dead letters")
+		return notifier.BulkResult{}, postgres.MapErr(err, "retry dead letters")
 	}
 
 	return s.withReasons(ctx, bulkResult(ids, moved), skipRetry), nil
@@ -143,7 +143,7 @@ func (s *Store) DiscardDeadLetters(ctx context.Context, ids []string, now time.T
 		Ids: parsed.keys, DiscardedAt: pgtype.Timestamptz{Time: now, Valid: true},
 	})
 	if err != nil {
-		return notifier.BulkResult{}, pgkit.MapErr(err, "discard dead letters")
+		return notifier.BulkResult{}, postgres.MapErr(err, "discard dead letters")
 	}
 
 	return s.withReasons(ctx, bulkResult(ids, moved), skipDiscard), nil
@@ -171,7 +171,7 @@ func (s *Store) withReasons(ctx context.Context, result notifier.BulkResult, act
 
 	states := make(map[string]db.BulkStatesRow, len(rows))
 	for _, row := range rows {
-		states[pgkit.UUIDString(row.ID)] = row
+		states[postgres.UUIDString(row.ID)] = row
 	}
 	result.Reasons = make(map[string]notifier.SkipReason, len(result.Skipped))
 	for _, id := range result.Skipped {
@@ -201,7 +201,7 @@ func parseIDs(ids []string) parsedIDs {
 	keys := make([]pgtype.UUID, 0, len(ids))
 	for _, id := range ids {
 		if parsed, err := uuid.Parse(id); err == nil {
-			keys = append(keys, pgkit.UUIDOf(parsed))
+			keys = append(keys, postgres.UUIDOf(parsed))
 		}
 	}
 
@@ -213,7 +213,7 @@ func parseIDs(ids []string) parsedIDs {
 func bulkResult(requested []string, changed []pgtype.UUID) notifier.BulkResult {
 	done := make(map[string]struct{}, len(changed))
 	for _, id := range changed {
-		done[pgkit.UUIDString(id)] = struct{}{}
+		done[postgres.UUIDString(id)] = struct{}{}
 	}
 
 	var result notifier.BulkResult
@@ -241,7 +241,7 @@ func (s *Store) QueueState(ctx context.Context, since, previousSince time.Time) 
 
 	pending, err := s.q.QueueByApplication(ctx)
 	if err != nil {
-		return notifier.QueueSnapshot{}, pgkit.MapErr(err, "read queue by application")
+		return notifier.QueueSnapshot{}, postgres.MapErr(err, "read queue by application")
 	}
 	for _, row := range pending {
 		app := entry(row.Application)
@@ -250,7 +250,7 @@ func (s *Store) QueueState(ctx context.Context, since, previousSince time.Time) 
 
 	sent, err := s.q.SentByApplication(ctx, db.SentByApplicationParams{Since: since, PreviousSince: previousSince})
 	if err != nil {
-		return notifier.QueueSnapshot{}, pgkit.MapErr(err, "read throughput")
+		return notifier.QueueSnapshot{}, postgres.MapErr(err, "read throughput")
 	}
 	for _, row := range sent {
 		app := entry(row.Application)
@@ -260,7 +260,7 @@ func (s *Store) QueueState(ctx context.Context, since, previousSince time.Time) 
 	var snapshot notifier.QueueSnapshot
 	states, err := s.q.ListQueueStates(ctx)
 	if err != nil {
-		return notifier.QueueSnapshot{}, pgkit.MapErr(err, "read queue state")
+		return notifier.QueueSnapshot{}, postgres.MapErr(err, "read queue state")
 	}
 	for _, row := range states {
 		switch {
@@ -286,7 +286,7 @@ func (s *Store) SetPaused(ctx context.Context, application string, paused bool, 
 	if err := s.q.UpsertQueueState(ctx, db.UpsertQueueStateParams{
 		Application: application, Paused: paused, PausedBy: by, UpdatedAt: now,
 	}); err != nil {
-		return pgkit.MapErr(err, "set queue state")
+		return postgres.MapErr(err, "set queue state")
 	}
 
 	return nil
@@ -295,7 +295,7 @@ func (s *Store) SetPaused(ctx context.Context, application string, paused bool, 
 // ResumeAll clears the global pause and every application's pause.
 func (s *Store) ResumeAll(ctx context.Context, by string, now time.Time) error {
 	if err := s.q.ResumeAllQueueStates(ctx, db.ResumeAllQueueStatesParams{PausedBy: by, UpdatedAt: now}); err != nil {
-		return pgkit.MapErr(err, "resume all queues")
+		return postgres.MapErr(err, "resume all queues")
 	}
 
 	return nil
@@ -309,7 +309,7 @@ func (s *Store) FailureReasons(
 		WindowFrom: from, WindowTo: to, Application: optionalText(application),
 	})
 	if err != nil {
-		return nil, pgkit.MapErr(err, "count failure reasons")
+		return nil, postgres.MapErr(err, "count failure reasons")
 	}
 
 	out := make(map[string]int, len(rows))
@@ -328,7 +328,7 @@ func (s *Store) ApplicationStats(
 		Application: application, Since: since,
 	})
 	if err != nil {
-		return notifier.ApplicationStats{}, pgkit.MapErr(err, "count application statuses")
+		return notifier.ApplicationStats{}, postgres.MapErr(err, "count application statuses")
 	}
 
 	var stats notifier.ApplicationStats
@@ -347,7 +347,7 @@ func (s *Store) ApplicationStats(
 		Application: application, Since: since,
 	})
 	if err != nil {
-		return notifier.ApplicationStats{}, pgkit.MapErr(err, "count application failure reasons")
+		return notifier.ApplicationStats{}, postgres.MapErr(err, "count application failure reasons")
 	}
 	for _, row := range reasons {
 		stats.Reasons = append(stats.Reasons, notifier.ReasonCount{Reason: row.FailureReason, Count: int(row.N)})
@@ -361,7 +361,7 @@ func (s *Store) ApplicationStats(
 
 // SaveDomainReport replaces an application's stored sender-domain check, in one transaction.
 func (s *Store) SaveDomainReport(ctx context.Context, application string, report notifier.DomainReport) error {
-	err := pgkit.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err := postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		// The new report replaces the old one whole, so a kind it no longer has does not linger.
 		if err := q.DeleteDomainChecks(ctx, application); err != nil {
@@ -380,7 +380,7 @@ func (s *Store) SaveDomainReport(ctx context.Context, application string, report
 		return nil
 	})
 	if err != nil {
-		return pgkit.MapErr(err, "save domain report")
+		return postgres.MapErr(err, "save domain report")
 	}
 
 	return nil
@@ -390,7 +390,7 @@ func (s *Store) SaveDomainReport(ctx context.Context, application string, report
 func (s *Store) DomainReports(ctx context.Context) (map[string]notifier.DomainReport, error) {
 	rows, err := s.q.ListDomainChecks(ctx)
 	if err != nil {
-		return nil, pgkit.MapErr(err, "list domain checks")
+		return nil, postgres.MapErr(err, "list domain checks")
 	}
 
 	reports := make(map[string]notifier.DomainReport)
@@ -409,7 +409,7 @@ func (s *Store) DomainReports(ctx context.Context) (map[string]notifier.DomainRe
 // Ping reports whether the database is reachable.
 func (s *Store) Ping(ctx context.Context) error {
 	if err := s.pool.Ping(ctx); err != nil {
-		return pgkit.MapErr(err, "ping database")
+		return postgres.MapErr(err, "ping database")
 	}
 
 	return nil
@@ -422,12 +422,12 @@ func (s *Store) OldestJob(ctx context.Context) (notifier.OldestJob, bool, error)
 		return notifier.OldestJob{}, false, nil
 	}
 	if err != nil {
-		return notifier.OldestJob{}, false, pgkit.MapErr(err, "oldest pending job")
+		return notifier.OldestJob{}, false, postgres.MapErr(err, "oldest pending job")
 	}
 
 	return notifier.OldestJob{
 		Delivery: notifier.Delivery{
-			ID:             pgkit.UUIDString(row.ID),
+			ID:             postgres.UUIDString(row.ID),
 			Application:    row.Application,
 			Channel:        notifier.Channel(row.Channel),
 			Recipient:      row.Recipient,
@@ -447,7 +447,7 @@ func (s *Store) OldestJob(ctx context.Context) (notifier.OldestJob, bool, error)
 func (s *Store) ListSenders(ctx context.Context) ([]notifier.SenderSettings, error) {
 	rows, err := s.q.ListSenders(ctx)
 	if err != nil {
-		return nil, pgkit.MapErr(err, "list senders")
+		return nil, postgres.MapErr(err, "list senders")
 	}
 
 	out := make([]notifier.SenderSettings, 0, len(rows))
@@ -469,7 +469,7 @@ func (s *Store) PutSender(ctx context.Context, settings notifier.SenderSettings)
 		UpdatedBy: settings.UpdatedBy,
 	})
 	if err != nil {
-		return pgkit.MapErr(err, "put sender")
+		return postgres.MapErr(err, "put sender")
 	}
 
 	return nil
@@ -479,7 +479,7 @@ func (s *Store) PutSender(ctx context.Context, settings notifier.SenderSettings)
 func (s *Store) DeleteSender(ctx context.Context, application string) (bool, error) {
 	n, err := s.q.DeleteSender(ctx, application)
 	if err != nil {
-		return false, pgkit.MapErr(err, "delete sender")
+		return false, postgres.MapErr(err, "delete sender")
 	}
 
 	return n > 0, nil

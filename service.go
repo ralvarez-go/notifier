@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 )
 
 const (
@@ -88,7 +88,7 @@ func (s *Service) enqueue(
 		CreatedAt:      time.Now().UTC(),
 	}, payload)
 	if err != nil {
-		if typed, isTyped := errors.AsType[*corekit.Error](err); isTyped && typed.Kind == corekit.KindConflict {
+		if typed, isTyped := errors.AsType[*errkind.Error](err); isTyped && typed.Kind == errkind.KindConflict {
 			if existing, ok, findErr := s.deliveries.FindByKey(ctx, application, idempotencyKey); findErr == nil && ok {
 				return existing, nil
 			}
@@ -103,7 +103,7 @@ func (s *Service) enqueue(
 // GetDelivery returns the application's delivery with the given id.
 func (s *Service) GetDelivery(ctx context.Context, application, id string) (Delivery, error) {
 	if strings.TrimSpace(application) == "" {
-		return Delivery{}, corekit.New(corekit.KindInvalid, errors.New("application is required"))
+		return Delivery{}, errkind.New(errkind.KindInvalid, errors.New("application is required"))
 	}
 
 	return s.deliveries.Get(ctx, application, id)
@@ -115,7 +115,7 @@ func (s *Service) ListDeliveries(
 	ctx context.Context, application string, filter ListFilter, page Page,
 ) (PageResult, error) {
 	if strings.TrimSpace(application) == "" {
-		return PageResult{}, corekit.New(corekit.KindInvalid, errors.New("application is required"))
+		return PageResult{}, errkind.New(errkind.KindInvalid, errors.New("application is required"))
 	}
 
 	return s.deliveries.List(ctx, application, filter, clampPage(page))
@@ -124,13 +124,13 @@ func (s *Service) ListDeliveries(
 // validate checks the common send fields.
 func validate(application, idempotencyKey, recipient string) error {
 	if strings.TrimSpace(application) == "" {
-		return corekit.New(corekit.KindInvalid, errors.New("application is required"))
+		return errkind.New(errkind.KindInvalid, errors.New("application is required"))
 	}
 	if strings.TrimSpace(idempotencyKey) == "" {
-		return corekit.New(corekit.KindInvalid, errors.New("idempotency key is required"))
+		return errkind.New(errkind.KindInvalid, errors.New("idempotency key is required"))
 	}
 	if strings.TrimSpace(recipient) == "" {
-		return corekit.New(corekit.KindInvalid, errors.New("recipient is required"))
+		return errkind.New(errkind.KindInvalid, errors.New("recipient is required"))
 	}
 
 	return nil

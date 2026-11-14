@@ -4,6 +4,7 @@
 package postgres
 
 import (
+	"go.ralva.dev/lib/conv"
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/pgkit"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/db/postgres"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres/db"
@@ -47,12 +48,12 @@ func New(pool *pgxpool.Pool) *Store {
 func (s *Store) Get(ctx context.Context, application, id string) (notifier.Delivery, error) {
 	parsed, err := uuid.Parse(id)
 	if err != nil {
-		return notifier.Delivery{}, corekit.New(corekit.KindNotFound, errors.New("delivery not found"))
+		return notifier.Delivery{}, errkind.New(errkind.KindNotFound, errors.New("delivery not found"))
 	}
 
-	row, err := s.q.GetDelivery(ctx, db.GetDeliveryParams{ID: pgkit.UUIDOf(parsed), Application: application})
+	row, err := s.q.GetDelivery(ctx, db.GetDeliveryParams{ID: postgres.UUIDOf(parsed), Application: application})
 	if err != nil {
-		return notifier.Delivery{}, pgkit.MapErr(err, "get delivery")
+		return notifier.Delivery{}, postgres.MapErr(err, "get delivery")
 	}
 
 	return toDelivery(row), nil
@@ -66,7 +67,7 @@ func (s *Store) FindByKey(ctx context.Context, application, key string) (notifie
 		return notifier.Delivery{}, false, nil
 	}
 	if err != nil {
-		return notifier.Delivery{}, false, pgkit.MapErr(err, "find delivery by key")
+		return notifier.Delivery{}, false, postgres.MapErr(err, "find delivery by key")
 	}
 
 	return toDelivery(row), true, nil
@@ -81,9 +82,9 @@ func (s *Store) List(
 	if page.Cursor != "" {
 		parsed, err := uuid.Parse(page.Cursor)
 		if err != nil {
-			return notifier.PageResult{}, corekit.New(corekit.KindInvalid, notifier.ErrInvalidCursor)
+			return notifier.PageResult{}, errkind.New(errkind.KindInvalid, notifier.ErrInvalidCursor)
 		}
-		after = pgkit.UUIDOf(parsed)
+		after = postgres.UUIDOf(parsed)
 	}
 
 	rows, err := s.q.ListDeliveries(ctx, db.ListDeliveriesParams{
@@ -92,16 +93,16 @@ func (s *Store) List(
 		Status:        optionalText(string(filter.Status)),
 		Channel:       optionalText(string(filter.Channel)),
 		FailureReason: optionalText(filter.FailureReason),
-		PageLimit:     corekit.SatInt32(page.Size + 1),
+		PageLimit:     conv.SatInt32(page.Size + 1),
 	})
 	if err != nil {
-		return notifier.PageResult{}, pgkit.MapErr(err, "list deliveries")
+		return notifier.PageResult{}, postgres.MapErr(err, "list deliveries")
 	}
 
 	nextCursor := ""
 	if len(rows) > page.Size {
 		rows = rows[:page.Size]
-		nextCursor = pgkit.UUIDString(rows[len(rows)-1].ID)
+		nextCursor = postgres.UUIDString(rows[len(rows)-1].ID)
 	}
 
 	deliveries := make([]notifier.Delivery, 0, len(rows))
@@ -119,7 +120,7 @@ func (s *Store) Enqueue(
 ) (notifier.Delivery, error) {
 	id, err := uuid.Parse(delivery.ID)
 	if err != nil {
-		return notifier.Delivery{}, corekit.New(corekit.KindInvalid, errors.New("delivery id is not a uuid"))
+		return notifier.Delivery{}, errkind.New(errkind.KindInvalid, errors.New("delivery id is not a uuid"))
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -127,11 +128,11 @@ func (s *Store) Enqueue(
 	}
 
 	var stored db.Delivery
-	err = pgkit.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 
 		row, insertErr := q.InsertDelivery(ctx, db.InsertDeliveryParams{
-			ID:             pgkit.UUIDOf(id),
+			ID:             postgres.UUIDOf(id),
 			Application:    delivery.Application,
 			Channel:        string(delivery.Channel),
 			Recipient:      delivery.Recipient,
@@ -144,11 +145,11 @@ func (s *Store) Enqueue(
 		stored = row
 
 		return q.InsertOutbox(ctx, db.InsertOutboxParams{
-			ID: pgkit.UUIDOf(id), Topic: string(delivery.Channel), Payload: body,
+			ID: postgres.UUIDOf(id), Topic: string(delivery.Channel), Payload: body,
 		})
 	})
 	if err != nil {
-		return notifier.Delivery{}, pgkit.MapErr(err, "enqueue delivery")
+		return notifier.Delivery{}, postgres.MapErr(err, "enqueue delivery")
 	}
 
 	return toDelivery(stored), nil
@@ -168,7 +169,7 @@ func (s *Store) ClaimToken(
 	rows, err := s.q.ClaimOutbox(ctx, db.ClaimOutboxParams{
 		Now:         now,
 		Channel:     optionalText(string(channel)),
-		Batch:       corekit.SatInt32(limit),
+		Batch:       conv.SatInt32(limit),
 		LeasedUntil: now.Add(lease),
 	})
 	if err != nil {
@@ -179,15 +180,15 @@ func (s *Store) ClaimToken(
 	for _, row := range rows {
 		var payload notifier.Payload
 		if err := json.Unmarshal(row.Payload, &payload); err != nil {
-			return nil, fmt.Errorf("postgres: unmarshal payload of %s: %w", pgkit.UUIDString(row.ID), err)
+			return nil, fmt.Errorf("postgres: unmarshal payload of %s: %w", postgres.UUIDString(row.ID), err)
 		}
 
 		jobs = append(jobs, notifier.Job{
 			Payload:  payload,
 			Attempts: int(row.Attempts),
-			Token:    pgkit.UUIDString(row.LeaseToken),
+			Token:    postgres.UUIDString(row.LeaseToken),
 			Delivery: notifier.Delivery{
-				ID:             pgkit.UUIDString(row.ID),
+				ID:             postgres.UUIDString(row.ID),
 				Application:    row.Application,
 				Channel:        notifier.Channel(row.Channel),
 				Recipient:      row.Recipient,
@@ -214,7 +215,7 @@ func (s *Store) Acquire(
 	}
 
 	row, err := s.q.AcquireOutbox(ctx, db.AcquireOutboxParams{
-		LeasedUntil: now.Add(lease), JobID: pgkit.UUIDOf(jobID), Token: pgkit.UUIDOf(leaseToken),
+		LeasedUntil: now.Add(lease), JobID: postgres.UUIDOf(jobID), Token: postgres.UUIDOf(leaseToken),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notifier.Job{}, false, nil
@@ -232,7 +233,7 @@ func (s *Store) Acquire(
 		Payload:  payload,
 		Attempts: int(row.Attempts),
 		Delivery: notifier.Delivery{
-			ID:             pgkit.UUIDString(row.ID),
+			ID:             postgres.UUIDString(row.ID),
 			Application:    row.Application,
 			Channel:        notifier.Channel(row.Channel),
 			Recipient:      row.Recipient,
@@ -251,7 +252,7 @@ func (s *Store) Finish(
 ) error {
 	parsed, err := uuid.Parse(id)
 	if err != nil {
-		return corekit.New(corekit.KindInvalid, errors.New("delivery id is not a uuid"))
+		return errkind.New(errkind.KindInvalid, errors.New("delivery id is not a uuid"))
 	}
 
 	outcome := notifier.OutcomeSent
@@ -259,13 +260,13 @@ func (s *Store) Finish(
 		outcome = notifier.OutcomeFailed
 	}
 
-	err = pgkit.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 
 		// Retire the job first: a job that is already finished means this Finish is a
 		// repeat, which changes nothing and announces nothing.
 		retired, finishErr := q.FinishOutbox(ctx, db.FinishOutboxParams{
-			ID: pgkit.UUIDOf(parsed), Attempts: corekit.SatInt32(attempts),
+			ID: postgres.UUIDOf(parsed), Attempts: conv.SatInt32(attempts),
 		})
 		if finishErr != nil {
 			return finishErr //nolint:wrapcheck // wrapped below
@@ -275,7 +276,7 @@ func (s *Store) Finish(
 		}
 
 		if _, settleErr := q.SettleDelivery(ctx, db.SettleDeliveryParams{
-			ID: pgkit.UUIDOf(parsed), Status: string(status), FailureReason: attempt.Reason,
+			ID: postgres.UUIDOf(parsed), Status: string(status), FailureReason: attempt.Reason,
 		}); settleErr != nil {
 			return settleErr //nolint:wrapcheck // wrapped below
 		}
@@ -300,14 +301,14 @@ func (s *Store) Reschedule(
 ) error {
 	parsed, err := uuid.Parse(id)
 	if err != nil {
-		return corekit.New(corekit.KindInvalid, errors.New("delivery id is not a uuid"))
+		return errkind.New(errkind.KindInvalid, errors.New("delivery id is not a uuid"))
 	}
 
-	err = pgkit.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 
 		pending, rescheduleErr := q.RescheduleOutbox(ctx, db.RescheduleOutboxParams{
-			ID: pgkit.UUIDOf(parsed), Attempts: corekit.SatInt32(attempts), NextAttemptAt: next,
+			ID: postgres.UUIDOf(parsed), Attempts: conv.SatInt32(attempts), NextAttemptAt: next,
 		})
 		if rescheduleErr != nil {
 			return rescheduleErr //nolint:wrapcheck // wrapped below
@@ -332,10 +333,10 @@ func (s *Store) Reschedule(
 func (s *Store) Defer(ctx context.Context, id string, next time.Time) error {
 	parsed, err := uuid.Parse(id)
 	if err != nil {
-		return corekit.New(corekit.KindInvalid, errors.New("delivery id is not a uuid"))
+		return errkind.New(errkind.KindInvalid, errors.New("delivery id is not a uuid"))
 	}
 
-	if _, err := s.q.DeferOutbox(ctx, db.DeferOutboxParams{ID: pgkit.UUIDOf(parsed), NextAttemptAt: next}); err != nil {
+	if _, err := s.q.DeferOutbox(ctx, db.DeferOutboxParams{ID: postgres.UUIDOf(parsed), NextAttemptAt: next}); err != nil {
 		return fmt.Errorf("postgres: defer outbox: %w", err)
 	}
 
@@ -372,11 +373,11 @@ func insertAttempt(
 	}
 
 	return q.InsertAttempt(ctx, db.InsertAttemptParams{ //nolint:wrapcheck // wrapped by the caller
-		ID:            pgkit.UUIDOf(id),
-		DeliveryID:    pgkit.UUIDOf(delivery),
-		AttemptNo:     corekit.SatInt32(no),
+		ID:            postgres.UUIDOf(id),
+		DeliveryID:    postgres.UUIDOf(delivery),
+		AttemptNo:     conv.SatInt32(no),
 		StartedAt:     started.UTC(),
-		DurationMs:    corekit.SatInt32(attempt.Took.Milliseconds()),
+		DurationMs:    conv.SatInt32(attempt.Took.Milliseconds()),
 		Outcome:       string(outcome),
 		Reason:        attempt.Reason,
 		NextAttemptAt: optionalTime(next),
@@ -400,7 +401,7 @@ func fromTimestamp(t pgtype.Timestamptz) time.Time {
 // toDelivery maps a generated row onto the domain model.
 func toDelivery(row db.Delivery) notifier.Delivery {
 	return notifier.Delivery{
-		ID:             pgkit.UUIDString(row.ID),
+		ID:             postgres.UUIDString(row.ID),
 		Application:    row.Application,
 		Channel:        notifier.Channel(row.Channel),
 		Recipient:      row.Recipient,

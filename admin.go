@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/restkit"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/http/rest"
 )
 
 // DeliveryState is the lifecycle state the console shows for a delivery. It
@@ -190,7 +190,7 @@ func (a *Admin) ListDeliveries(ctx context.Context, filter AdminFilter, page Pag
 
 // clampPage applies the default and maximum page size.
 func clampPage(page Page) Page {
-	page.Size = restkit.ClampPageSize(page.Size, defaultPageSize, maxPageSize)
+	page.Size = rest.ClampPageSize(page.Size, defaultPageSize, maxPageSize)
 
 	return page
 }
@@ -201,7 +201,7 @@ func (a *Admin) Stats(ctx context.Context, days int) (Stats, error) {
 	case days == 0:
 		days = defaultStatsDays
 	case days < 0 || days > maxStatsDays:
-		return Stats{}, corekit.New(corekit.KindInvalid, ErrInvalidDays)
+		return Stats{}, errkind.New(errkind.KindInvalid, ErrInvalidDays)
 	}
 	now := a.now()
 	today := now.UTC().Truncate(24 * time.Hour)
@@ -214,7 +214,7 @@ func (a *Admin) Stats(ctx context.Context, days int) (Stats, error) {
 // whole UTC days.
 func (a *Admin) Outcomes(ctx context.Context, span time.Duration) (current, previous Outcomes, err error) {
 	if span < time.Hour || span > maxStatsDays*24*time.Hour {
-		return Outcomes{}, Outcomes{}, corekit.New(corekit.KindInvalid, ErrInvalidDays)
+		return Outcomes{}, Outcomes{}, errkind.New(errkind.KindInvalid, ErrInvalidDays)
 	}
 	now := a.now()
 

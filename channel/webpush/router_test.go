@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
 
 	"go.ralva.dev/notifier"
 	pushchannel "go.ralva.dev/notifier/channel/webpush"

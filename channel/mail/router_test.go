@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/email"
+	"go.ralva.dev/lib/email"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/channel/mail"

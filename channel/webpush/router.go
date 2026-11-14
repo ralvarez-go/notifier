@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"maps"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
 
 	"go.ralva.dev/notifier"
 )

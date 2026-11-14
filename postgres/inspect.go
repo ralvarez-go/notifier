@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"go.ralva.dev/lib/conv"
 	"context"
 	"fmt"
 	"strings"
@@ -10,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/pgkit"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/db/postgres"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres/db"
@@ -29,9 +30,9 @@ func (s *Store) ListAll(
 	if page.Cursor != "" {
 		parsed, err := uuid.Parse(page.Cursor)
 		if err != nil {
-			return notifier.PageResult{}, corekit.New(corekit.KindInvalid, notifier.ErrInvalidCursor)
+			return notifier.PageResult{}, errkind.New(errkind.KindInvalid, notifier.ErrInvalidCursor)
 		}
-		before = pgkit.UUIDOf(parsed)
+		before = postgres.UUIDOf(parsed)
 	}
 
 	rows, err := s.q.AdminListDeliveries(ctx, db.AdminListDeliveriesParams{
@@ -45,16 +46,16 @@ func (s *Store) ListAll(
 		ToTime:        optionalTime(filter.To),
 		States:        stateStrings(filter.States),
 		Search:        searchPattern(filter.Search),
-		PageLimit:     corekit.SatInt32(page.Size + 1),
+		PageLimit:     conv.SatInt32(page.Size + 1),
 	})
 	if err != nil {
-		return notifier.PageResult{}, pgkit.MapErr(err, "list all deliveries")
+		return notifier.PageResult{}, postgres.MapErr(err, "list all deliveries")
 	}
 
 	nextCursor := ""
 	if len(rows) > page.Size {
 		rows = rows[:page.Size]
-		nextCursor = pgkit.UUIDString(rows[len(rows)-1].ID)
+		nextCursor = postgres.UUIDString(rows[len(rows)-1].ID)
 	}
 
 	deliveries := make([]notifier.Delivery, 0, len(rows))
@@ -80,7 +81,7 @@ func (s *Store) CountAll(ctx context.Context, filter notifier.AdminFilter) (int,
 		CountCap:      notifier.MaxCount,
 	})
 	if err != nil {
-		return 0, pgkit.MapErr(err, "count deliveries")
+		return 0, postgres.MapErr(err, "count deliveries")
 	}
 
 	return int(n), nil
@@ -101,7 +102,7 @@ func stateStrings(states []notifier.DeliveryState) []string {
 // job's attempts and next attempt time.
 func toListedDelivery(row db.AdminListDeliveriesRow) notifier.Delivery {
 	delivery := notifier.Delivery{
-		ID:             pgkit.UUIDString(row.ID),
+		ID:             postgres.UUIDString(row.ID),
 		Application:    row.Application,
 		Channel:        notifier.Channel(row.Channel),
 		Recipient:      row.Recipient,
@@ -125,7 +126,7 @@ func toListedDelivery(row db.AdminListDeliveriesRow) notifier.Delivery {
 func (s *Store) Stats(ctx context.Context, since, now time.Time) (notifier.Stats, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return notifier.Stats{}, pgkit.MapErr(err, "begin stats snapshot")
+		return notifier.Stats{}, postgres.MapErr(err, "begin stats snapshot")
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
@@ -138,7 +139,7 @@ func (s *Store) Stats(ctx context.Context, since, now time.Time) (notifier.Stats
 
 	statuses, err := q.AdminCountByStatus(ctx, since)
 	if err != nil {
-		return notifier.Stats{}, pgkit.MapErr(err, "count by status")
+		return notifier.Stats{}, postgres.MapErr(err, "count by status")
 	}
 	for _, row := range statuses {
 		stats.ByStatus[notifier.Status(row.Status)] = int(row.N)
@@ -147,7 +148,7 @@ func (s *Store) Stats(ctx context.Context, since, now time.Time) (notifier.Stats
 
 	channels, err := q.AdminCountByChannel(ctx, since)
 	if err != nil {
-		return notifier.Stats{}, pgkit.MapErr(err, "count by channel")
+		return notifier.Stats{}, postgres.MapErr(err, "count by channel")
 	}
 	for _, row := range channels {
 		stats.ByChannel[notifier.Channel(row.Channel)] = int(row.N)
@@ -155,7 +156,7 @@ func (s *Store) Stats(ctx context.Context, since, now time.Time) (notifier.Stats
 
 	reasons, err := q.AdminFailureReasons(ctx, since)
 	if err != nil {
-		return notifier.Stats{}, pgkit.MapErr(err, "count failure reasons")
+		return notifier.Stats{}, postgres.MapErr(err, "count failure reasons")
 	}
 	for _, row := range reasons {
 		stats.FailuresByReason[row.FailureReason] = int(row.N)
@@ -163,13 +164,13 @@ func (s *Store) Stats(ctx context.Context, since, now time.Time) (notifier.Stats
 
 	daily, err := q.AdminDaily(ctx, since)
 	if err != nil {
-		return notifier.Stats{}, pgkit.MapErr(err, "count by day")
+		return notifier.Stats{}, postgres.MapErr(err, "count by day")
 	}
 	stats.Daily = fillDays(daily, since, now)
 
 	queue, err := q.AdminQueue(ctx)
 	if err != nil {
-		return notifier.Stats{}, pgkit.MapErr(err, "read queue")
+		return notifier.Stats{}, postgres.MapErr(err, "read queue")
 	}
 	stats.Queue = notifier.QueueStats{Pending: int(queue.Pending), Retrying: int(queue.Retrying)}
 	if queue.Pending > 0 {
@@ -185,11 +186,11 @@ func (s *Store) Stats(ctx context.Context, since, now time.Time) (notifier.Stats
 func (s *Store) Outcomes(ctx context.Context, from, to time.Time) (notifier.Outcomes, error) {
 	sent, err := s.q.OutcomeSentDaily(ctx, db.OutcomeSentDailyParams{WindowFrom: from, WindowTo: to})
 	if err != nil {
-		return notifier.Outcomes{}, pgkit.MapErr(err, "count sends by day")
+		return notifier.Outcomes{}, postgres.MapErr(err, "count sends by day")
 	}
 	failed, err := s.q.OutcomeFailedDaily(ctx, db.OutcomeFailedDailyParams{WindowFrom: from, WindowTo: to})
 	if err != nil {
-		return notifier.Outcomes{}, pgkit.MapErr(err, "count failures by day")
+		return notifier.Outcomes{}, postgres.MapErr(err, "count failures by day")
 	}
 
 	out := notifier.Outcomes{FailureReasons: make(map[string]int), Applications: make(map[string]notifier.ApplicationOutcome)}
@@ -228,11 +229,11 @@ var _ notifier.Pruner = (*Store)(nil)
 // together with their retired outbox jobs, in one transaction.
 func (s *Store) PruneDeliveries(ctx context.Context, before time.Time, limit int) (int, error) {
 	removed := 0
-	err := pgkit.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err := postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		ids, err := q.PruneSelectDeliveries(ctx, db.PruneSelectDeliveriesParams{
 			Before: before,
-			Batch:  corekit.SatInt32(limit),
+			Batch:  conv.SatInt32(limit),
 		})
 		if err != nil {
 			return fmt.Errorf("select deliveries: %w", err)
@@ -252,7 +253,7 @@ func (s *Store) PruneDeliveries(ctx context.Context, before time.Time, limit int
 		return nil
 	})
 	if err != nil {
-		return 0, pgkit.MapErr(err, "prune deliveries")
+		return 0, postgres.MapErr(err, "prune deliveries")
 	}
 
 	return removed, nil
@@ -262,7 +263,7 @@ func (s *Store) PruneDeliveries(ctx context.Context, before time.Time, limit int
 func (s *Store) Applications(ctx context.Context) ([]string, error) {
 	apps, err := s.q.AdminApplications(ctx)
 	if err != nil {
-		return nil, pgkit.MapErr(err, "list applications")
+		return nil, postgres.MapErr(err, "list applications")
 	}
 
 	return apps, nil

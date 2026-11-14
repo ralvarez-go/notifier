@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/pgkit/migrate"
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/db/postgres/migrate"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres"
@@ -34,12 +34,12 @@ func newStore(t *testing.T) *postgres.Store {
 }
 
 // kindOf returns the corekit kind of err, or KindUnknown.
-func kindOf(err error) corekit.Kind {
-	if coreErr, ok := errors.AsType[*corekit.Error](err); ok {
+func kindOf(err error) errkind.Kind {
+	if coreErr, ok := errors.AsType[*errkind.Error](err); ok {
 		return coreErr.Kind
 	}
 
-	return corekit.KindUnknown
+	return errkind.KindUnknown
 }
 
 // newDelivery returns a queued email delivery with a fresh id.
@@ -85,10 +85,10 @@ func TestStore_enqueueFindAndGetAreScopedToTheApplication(t *testing.T) {
 	require.False(t, ok)
 
 	_, err = store.Get(ctx, "gym", created.ID)
-	require.Equal(t, corekit.KindNotFound, kindOf(err), "another application's delivery is not found")
+	require.Equal(t, errkind.KindNotFound, kindOf(err), "another application's delivery is not found")
 
 	_, err = store.Get(ctx, "finance", "not-a-uuid")
-	require.Equal(t, corekit.KindNotFound, kindOf(err))
+	require.Equal(t, errkind.KindNotFound, kindOf(err))
 }
 
 func TestStore_idempotencyKeyIsUniquePerApplication(t *testing.T) {
@@ -102,7 +102,7 @@ func TestStore_idempotencyKeyIsUniquePerApplication(t *testing.T) {
 	require.NoError(t, err, "the same key under another application is a different send")
 
 	_, err = store.Enqueue(ctx, newDelivery(t, "finance", "k1"), payload())
-	require.Equal(t, corekit.KindConflict, kindOf(err))
+	require.Equal(t, errkind.KindConflict, kindOf(err))
 }
 
 func TestStore_listPaginatesWithinAnApplication(t *testing.T) {

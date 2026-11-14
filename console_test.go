@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 )
@@ -122,12 +122,12 @@ func (f *consoleFixture) queued(t *testing.T, application, key string, created t
 	require.NoError(t, err)
 }
 
-func kindOf(err error) corekit.Kind {
-	if typed, ok := errors.AsType[*corekit.Error](err); ok {
+func kindOf(err error) errkind.Kind {
+	if typed, ok := errors.AsType[*errkind.Error](err); ok {
 		return typed.Kind
 	}
 
-	return corekit.KindUnknown
+	return errkind.KindUnknown
 }
 
 func TestConsoleDetailAddsTheMaximumAttemptsAndNeverTheBody(t *testing.T) {
@@ -143,9 +143,9 @@ func TestConsoleDetailAddsTheMaximumAttemptsAndNeverTheBody(t *testing.T) {
 	require.NotContains(t, fmt.Sprintf("%+v", detail), "there", "the body is not part of the detail")
 
 	_, err = f.console.Detail(t.Context(), uuid.NewString())
-	require.Equal(t, corekit.KindNotFound, kindOf(err))
+	require.Equal(t, errkind.KindNotFound, kindOf(err))
 	_, err = f.console.Detail(t.Context(), " ")
-	require.Equal(t, corekit.KindInvalid, kindOf(err))
+	require.Equal(t, errkind.KindInvalid, kindOf(err))
 }
 
 func TestConsoleDeadLetterRetryAndDiscardAreBoundedIdempotentAndAudited(t *testing.T) {
@@ -187,12 +187,12 @@ func TestConsoleDeadLetterRetryAndDiscardAreBoundedIdempotentAndAudited(t *testi
 	}
 	for name, ids := range map[string][]string{"none": nil, "too many": tooMany} {
 		_, err = f.console.RetryDeadLetters(t.Context(), "op-1", ids)
-		require.Equal(t, corekit.KindInvalid, kindOf(err), name)
+		require.Equal(t, errkind.KindInvalid, kindOf(err), name)
 		_, err = f.console.DiscardDeadLetters(t.Context(), "op-1", ids)
-		require.Equal(t, corekit.KindInvalid, kindOf(err), name)
+		require.Equal(t, errkind.KindInvalid, kindOf(err), name)
 	}
 	_, err = f.console.RetryDeadLetters(t.Context(), "", []string{retry})
-	require.Equal(t, corekit.KindInvalid, kindOf(err), "an operator is required to audit")
+	require.Equal(t, errkind.KindInvalid, kindOf(err), "an operator is required to audit")
 }
 
 func TestConsoleQueueReportsEveryApplicationPausesAndThroughput(t *testing.T) {
@@ -233,8 +233,8 @@ func TestConsoleQueueReportsEveryApplicationPausesAndThroughput(t *testing.T) {
 	require.False(t, overview.AllPaused)
 	require.False(t, overview.Applications[1].Paused)
 
-	require.Equal(t, corekit.KindInvalid, kindOf(f.console.PauseApplication(t.Context(), "op", " ")))
-	require.Equal(t, corekit.KindInvalid, kindOf(f.console.PauseApplication(t.Context(), "", "gym")))
+	require.Equal(t, errkind.KindInvalid, kindOf(f.console.PauseApplication(t.Context(), "op", " ")))
+	require.Equal(t, errkind.KindInvalid, kindOf(f.console.PauseApplication(t.Context(), "", "gym")))
 }
 
 func TestConsoleFailuresCompareWithThePreviousWindow(t *testing.T) {
@@ -268,7 +268,7 @@ func TestConsoleFailuresCompareWithThePreviousWindow(t *testing.T) {
 
 	for _, window := range []time.Duration{0, time.Second, 91 * 24 * time.Hour} {
 		_, err = f.console.Failures(t.Context(), "", window)
-		require.Equal(t, corekit.KindInvalid, kindOf(err), window.String())
+		require.Equal(t, errkind.KindInvalid, kindOf(err), window.String())
 	}
 }
 
@@ -298,9 +298,9 @@ func TestConsoleApplicationDetailAndLimitsUsage(t *testing.T) {
 	require.Zero(t, usage.PushThisMinute)
 
 	_, err = f.console.Application(t.Context(), "nope")
-	require.Equal(t, corekit.KindNotFound, kindOf(err))
+	require.Equal(t, errkind.KindNotFound, kindOf(err))
 	_, err = f.console.Limits(t.Context(), "nope")
-	require.Equal(t, corekit.KindNotFound, kindOf(err))
+	require.Equal(t, errkind.KindNotFound, kindOf(err))
 	require.Len(t, f.console.Applications(), 2)
 }
 
@@ -330,7 +330,7 @@ func TestConsoleCheckDomainGradesSPFDKIMAndDMARC(t *testing.T) {
 	require.Equal(t, notifier.CheckFail, report.Checks[2].Result)
 
 	_, err = f.console.CheckDomain(t.Context(), "nope")
-	require.Equal(t, corekit.KindNotFound, kindOf(err))
+	require.Equal(t, errkind.KindNotFound, kindOf(err))
 }
 
 func TestConsoleCheckDomainRecordVariants(t *testing.T) {
@@ -409,7 +409,7 @@ func TestConsoleTestSendQueuesAMarkedNormalDelivery(t *testing.T) {
 		require.Error(t, err, name)
 	}
 	_, err = f.console.TestSend(t.Context(), "", notifier.TestSendRequest{Application: "finance", Channel: notifier.ChannelEmail, Recipient: "me@example.com"})
-	require.Equal(t, corekit.KindInvalid, kindOf(err))
+	require.Equal(t, errkind.KindInvalid, kindOf(err))
 }
 
 func TestConsoleHealthGradesEveryDependency(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"go.ralva.dev/outbox"
+	"go.ralva.dev/lib/outbox"
 )
 
 // EventKind is which fact an OutcomeEvent reports. The names are the last token of
