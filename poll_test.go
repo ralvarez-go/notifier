@@ -15,6 +15,10 @@ import (
 	"go.ralva.dev/notifier/memory"
 )
 
+// fillTimeout bounds how long a test waits for the gate to fill. It is a
+// failure ceiling, never an expected duration.
+const fillTimeout = 5 * time.Second
+
 // gateSender is a thread-safe sender whose email sends can be held open.
 type gateSender struct {
 	release chan struct{}
@@ -97,8 +101,22 @@ func TestPollDispatcherBoundsConcurrencyPerChannel(t *testing.T) {
 	rig.queueEmails(t, 9)
 	poller := notifier.NewPollDispatcher(rig.repo, notifier.PollConfig{Concurrency: 3, Batch: 9}) //nolint:exhaustruct // defaults
 
+	// Release only once the pool is actually full: waiting on the observable
+	// condition keeps the test deterministic instead of racing a sleep.
 	go func() {
-		time.Sleep(150 * time.Millisecond) // let the pool fill, then release everything
+		deadline := time.NewTimer(fillTimeout)
+		defer deadline.Stop()
+		tick := time.NewTicker(time.Millisecond)
+		defer tick.Stop()
+		for rig.sender.running.Load() < 3 {
+			select {
+			case <-tick.C:
+			case <-deadline.C:
+				t.Errorf("sender never reached 3 concurrent sends")
+				close(rig.sender.release)
+				return
+			}
+		}
 		close(rig.sender.release)
 	}()
 	n, err := poller.RunOnce(t.Context(), rig.worker.Handle)
