@@ -7,12 +7,13 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/stretchr/testify v1.12.1
 	go.ralva.dev/lib/conv v0.7.0
-	go.ralva.dev/lib/db/postgres v0.14.1
-	go.ralva.dev/lib/email v0.8.0
+	go.ralva.dev/lib/db/postgres v0.16.1
+	go.ralva.dev/lib/db/postgres/pgtest v0.1.0
+	go.ralva.dev/lib/email v0.9.0
 	go.ralva.dev/lib/errkind v0.7.0
-	go.ralva.dev/lib/http/rest v0.21.1
-	go.ralva.dev/lib/outbox v0.6.0
-	go.ralva.dev/lib/webpush v0.9.0
+	go.ralva.dev/lib/http/rest v0.21.2
+	go.ralva.dev/lib/outbox v0.6.1
+	go.ralva.dev/lib/webpush v0.9.1
 	golang.org/x/sync v0.25.0
 )
 
@@ -37,7 +38,7 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
-	github.com/jackc/puddle/v2 v2.2.3 // indirect
+	github.com/jackc/puddle/v2 v2.2.4 // indirect
 	github.com/klauspost/compress v1.20.4 // indirect
 	github.com/lufia/plan9stats v0.0.0-20261101121723-be84dd9509a0 // indirect
 	github.com/magiconair/properties v1.18.12 // indirect
@@ -74,7 +75,7 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )
