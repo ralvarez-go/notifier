@@ -10,6 +10,32 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Application struct {
+	Code       string             `json:"code"`
+	CreatedAt  time.Time          `json:"created_at"`
+	CreatedBy  string             `json:"created_by"`
+	ArchivedAt pgtype.Timestamptz `json:"archived_at"`
+}
+
+type ApplicationLimit struct {
+	Application    string    `json:"application"`
+	EmailPerMinute int32     `json:"email_per_minute"`
+	PushPerMinute  int32     `json:"push_per_minute"`
+	EmailPerDay    int32     `json:"email_per_day"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	UpdatedBy      string    `json:"updated_by"`
+}
+
+type ApplicationPush struct {
+	Application         string    `json:"application"`
+	Subscriber          string    `json:"subscriber"`
+	VapidPublicKey      string    `json:"vapid_public_key"`
+	VapidPrivateKeyFile string    `json:"vapid_private_key_file"`
+	AllowedHosts        []string  `json:"allowed_hosts"`
+	UpdatedAt           time.Time `json:"updated_at"`
+	UpdatedBy           string    `json:"updated_by"`
+}
+
 type ApplicationQueueState struct {
 	Application string    `json:"application"`
 	Paused      bool      `json:"paused"`

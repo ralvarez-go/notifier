@@ -6,6 +6,24 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-21
+
+### Added
+- `Application`, `PushSettings`, `ApplicationStore` and `ApplicationBook`: an application is now a row
+  (`postgres/migrations/00011_applications.sql`) instead of a key in the apps file, and its push
+  identity and rate limits come from the registry. `postgres.Store.SeedApplication` inserts what is
+  missing and never overwrites a row, so the apps file is a seed and a console edit survives a boot.
+- `mail.Router.WithRegistry` and `webpush.Router.WithRegistry`: a registered application with no apps
+  file entry sends through the shared relay or its saved push settings, and an archived application
+  does not send.
+- `SenderCatalog.WithApplications`: a registered application's limits win over the file's.
+
+### Changed
+- The wrapcheck ignore list names the modules as they are published (`go.ralva.dev/lib/errkind`,
+  `go.ralva.dev/lib/db/postgres`, `go.ralva.dev/lib/outbox`), so the lint gate passes again.
+
+Upstreamed from the ralvasend copy, which is the only consumer; no API changes to the delivery path.
+
 ## [0.2.0] - 2026-11-07
 
 ### Changed

@@ -1,18 +1,19 @@
 package postgres
 
 import (
-	"go.ralva.dev/lib/conv"
 	"context"
 	"fmt"
 	"strings"
 	"time"
 
+	"go.ralva.dev/lib/conv"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"go.ralva.dev/lib/errkind"
 	"go.ralva.dev/lib/db/postgres"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres/db"

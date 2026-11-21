@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -12,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"go.ralva.dev/lib/errkind"
 	"go.ralva.dev/lib/db/postgres"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres/db"
@@ -483,4 +484,87 @@ func (s *Store) DeleteSender(ctx context.Context, application string) (bool, err
 	}
 
 	return n > 0, nil
+}
+
+// ListApplications returns every registered application with its push settings and limits.
+func (s *Store) ListApplications(ctx context.Context) ([]notifier.Application, error) {
+	apps, err := s.q.ListApplications(ctx)
+	if err != nil {
+		return nil, postgres.MapErr(err, "list applications")
+	}
+	pushes, err := s.q.ListApplicationPush(ctx)
+	if err != nil {
+		return nil, postgres.MapErr(err, "list application push")
+	}
+	limits, err := s.q.ListApplicationLimits(ctx)
+	if err != nil {
+		return nil, postgres.MapErr(err, "list application limits")
+	}
+
+	byCode := make(map[string]*notifier.Application, len(apps))
+	out := make([]notifier.Application, 0, len(apps))
+	for _, row := range apps {
+		app := notifier.Application{Code: row.Code, CreatedAt: row.CreatedAt, CreatedBy: row.CreatedBy}
+		if row.ArchivedAt.Valid {
+			archived := row.ArchivedAt.Time
+			app.ArchivedAt = &archived
+		}
+		out = append(out, app)
+	}
+	for i := range out {
+		byCode[out[i].Code] = &out[i]
+	}
+	for _, row := range pushes {
+		if app, ok := byCode[row.Application]; ok {
+			app.Push = &notifier.PushSettings{
+				Subscriber: row.Subscriber, PublicKey: row.VapidPublicKey, PrivateKeyFile: row.VapidPrivateKeyFile,
+				AllowedHosts: row.AllowedHosts, UpdatedAt: row.UpdatedAt, UpdatedBy: row.UpdatedBy,
+			}
+		}
+	}
+	for _, row := range limits {
+		if app, ok := byCode[row.Application]; ok {
+			app.Limits = &notifier.RateLimits{
+				EmailPerMinute: int(row.EmailPerMinute), PushPerMinute: int(row.PushPerMinute), EmailPerDay: int(row.EmailPerDay),
+			}
+		}
+	}
+
+	return out, nil
+}
+
+// SeedApplication inserts what is missing for the application and never overwrites a row.
+func (s *Store) SeedApplication(ctx context.Context, app notifier.Application) error {
+	now := app.CreatedAt.UTC()
+	if _, err := s.q.SeedApplication(ctx, db.SeedApplicationParams{
+		Code: app.Code, CreatedAt: now, CreatedBy: app.CreatedBy,
+	}); err != nil {
+		return postgres.MapErr(err, "seed application")
+	}
+	if p := app.Push; p != nil {
+		hosts := p.AllowedHosts
+		if hosts == nil {
+			hosts = []string{}
+		}
+		if _, err := s.q.SeedApplicationPush(ctx, db.SeedApplicationPushParams{
+			Application: app.Code, Subscriber: p.Subscriber, VapidPublicKey: p.PublicKey,
+			VapidPrivateKeyFile: p.PrivateKeyFile, AllowedHosts: hosts, UpdatedAt: now, UpdatedBy: app.CreatedBy,
+		}); err != nil {
+			return postgres.MapErr(err, "seed application push")
+		}
+	}
+	if l := app.Limits; l != nil {
+		if _, err := s.q.SeedApplicationLimits(ctx, db.SeedApplicationLimitsParams{
+			Application: app.Code, EmailPerMinute: clampInt32(l.EmailPerMinute), PushPerMinute: clampInt32(l.PushPerMinute),
+			EmailPerDay: clampInt32(l.EmailPerDay), UpdatedAt: now, UpdatedBy: app.CreatedBy,
+		}); err != nil {
+			return postgres.MapErr(err, "seed application limits")
+		}
+	}
+	return nil
+}
+
+// clampInt32 narrows a rate cap to the column's integer, saturating instead of wrapping.
+func clampInt32(v int) int32 {
+	return int32(max(0, min(v, math.MaxInt32)))
 }

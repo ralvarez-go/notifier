@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/mail"
 	"strings"
+	"sync"
 
 	"go.ralva.dev/lib/email"
 
@@ -18,8 +19,8 @@ import (
 // Sender is one application's outbound mailer and the address it sends from.
 type Sender struct {
 	Mailer  email.Mailer
-	From    email.Address
 	ReplyTo *email.Address
+	From    email.Address
 }
 
 // Overrides says which sender settings an operator saved in the console. They replace the
@@ -29,10 +30,24 @@ type Overrides interface {
 	Sender(application string) (notifier.SenderSettings, bool)
 }
 
+// Registry says which applications an operator registered. A registered application with saved
+// sender settings sends through the service's relay without an apps file entry; an archived one
+// does not send at all, whatever the file says.
+type Registry interface {
+	// Registered reports whether the application is registered and not archived.
+	Registered(application string) bool
+	// Archived reports whether the application is registered and archived.
+	Archived(application string) bool
+}
+
 // Router implements notifier.EmailSender over per-application senders.
 type Router struct {
 	overrides Overrides
+	registry  Registry
+	relay     email.Mailer
+	relayFor  func(from email.Address) (email.Mailer, error)
 	senders   map[string]Sender
+	relayMu   sync.Mutex
 }
 
 // Router implements notifier.EmailSender.
@@ -51,6 +66,62 @@ func (r *Router) WithOverrides(overrides Overrides) *Router {
 	r.overrides = overrides
 
 	return r
+}
+
+// WithRegistry lets the router send for registered applications that have no apps file entry,
+// from their saved sender settings, and refuse archived ones. newRelay builds the service's relay
+// the first time one is needed; it is shared by every such application.
+func (r *Router) WithRegistry(registry Registry, newRelay func(from email.Address) (email.Mailer, error)) *Router {
+	r.registry, r.relayFor = registry, newRelay
+
+	return r
+}
+
+// sharedRelay returns the relay, building it from the first sender that needs it.
+func (r *Router) sharedRelay(from email.Address) (email.Mailer, error) {
+	r.relayMu.Lock()
+	defer r.relayMu.Unlock()
+	if r.relay != nil {
+		return r.relay, nil
+	}
+	relay, err := r.relayFor(from)
+	if err != nil {
+		return nil, fmt.Errorf("mail: relay: %w", err)
+	}
+	r.relay = relay
+
+	return relay, nil
+}
+
+// senderFor is the application's sender: the configured one, or the registered one built from its
+// saved settings over the shared relay.
+func (r *Router) senderFor(application string) (Sender, error) {
+	if r.registry != nil && r.registry.Archived(application) {
+		return Sender{}, notifier.Permanent(fmt.Errorf("%w: %q is archived", notifier.ErrNoSender, application))
+	}
+	if sender, ok := r.senders[application]; ok {
+		return r.effective(application, sender), nil
+	}
+	if r.registry != nil && r.relayFor != nil && r.overrides != nil && r.registry.Registered(application) {
+		if saved, ok := r.overrides.Sender(application); ok {
+			if from, err := email.NewAddress(saved.From, saved.FromName); err == nil {
+				relay, relayErr := r.sharedRelay(from)
+				if relayErr != nil {
+					return Sender{}, relayErr
+				}
+				sender := Sender{Mailer: relay, From: from}
+				if saved.ReplyTo != "" {
+					if replyTo, replyErr := email.NewAddress(saved.ReplyTo, ""); replyErr == nil {
+						sender.ReplyTo = &replyTo
+					}
+				}
+
+				return sender, nil
+			}
+		}
+	}
+
+	return Sender{}, notifier.Permanent(fmt.Errorf("%w: %q has no email sender", notifier.ErrNoSender, application))
 }
 
 // effective is the sender to use now: the configured one with its From and ReplyTo replaced by
@@ -82,11 +153,10 @@ func (r *Router) effective(application string, sender Sender) Sender {
 // application with no sender, or a recipient that is not an address, is a
 // permanent failure: no retry can fix either.
 func (r *Router) SendEmail(ctx context.Context, application string, message notifier.EmailMessage) error {
-	sender, ok := r.senders[application]
-	if !ok {
-		return notifier.Permanent(fmt.Errorf("%w: %q has no email sender", notifier.ErrNoSender, application))
+	sender, err := r.senderFor(application)
+	if err != nil {
+		return err
 	}
-	sender = r.effective(application, sender)
 
 	to, err := email.NewAddress(message.Recipient, "")
 	if err != nil {

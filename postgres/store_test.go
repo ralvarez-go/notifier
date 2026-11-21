@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/lib/errkind"
 	"go.ralva.dev/lib/db/postgres/migrate"
 	"go.ralva.dev/lib/db/postgres/pgtest"
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/notifier"
 	"go.ralva.dev/notifier/postgres"

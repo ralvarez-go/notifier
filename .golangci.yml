@@ -24,10 +24,10 @@ linters:
       # kind, a pgkit operation name, a permanent/gone mark), so wrapping again
       # would only repeat the context.
       ignore-package-globs:
-        - go.ralva.dev/corekit
-        - go.ralva.dev/pgkit
+        - go.ralva.dev/lib/errkind
+        - go.ralva.dev/lib/db/postgres
         - go.ralva.dev/notifier
-        - go.ralva.dev/outbox
+        - go.ralva.dev/lib/outbox
       # The domain forwards port errors untouched: the adapters behind these ports
       # already name the operation and carry the kind the transports map.
       ignore-interface-regexps:

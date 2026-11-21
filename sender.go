@@ -181,6 +181,7 @@ func (b *SenderBook) Delete(ctx context.Context, application string) error {
 type SenderCatalog struct {
 	base *StaticCatalog
 	book *SenderBook
+	apps *ApplicationBook
 }
 
 // SenderCatalog is a Catalog and the worker's source of rate limits.
@@ -189,6 +190,14 @@ var _ Catalog = (*SenderCatalog)(nil)
 // NewSenderCatalog layers the book over the base catalog.
 func NewSenderCatalog(base *StaticCatalog, book *SenderBook) *SenderCatalog {
 	return &SenderCatalog{base: base, book: book}
+}
+
+// WithApplications makes the catalog prefer the registered applications' rate limits: the seed
+// copies the file's, so they agree until an operator changes one.
+func (c *SenderCatalog) WithApplications(apps *ApplicationBook) *SenderCatalog {
+	c.apps = apps
+
+	return c
 }
 
 // merge applies the saved sender settings to one application.
@@ -228,6 +237,12 @@ func (c *SenderCatalog) Application(name string) (AppInfo, bool) {
 
 // Limits returns an application's rate limits.
 func (c *SenderCatalog) Limits(application string) RateLimits {
+	if c.apps != nil {
+		if limits, ok := c.apps.Limits(application); ok {
+			return limits
+		}
+	}
+
 	return c.base.Limits(application)
 }
 
