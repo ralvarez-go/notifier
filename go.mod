@@ -7,10 +7,10 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/stretchr/testify v1.12.1
 	go.ralva.dev/lib/conv v0.7.0
-	go.ralva.dev/lib/db/postgres v0.14.0
+	go.ralva.dev/lib/db/postgres v0.14.1
 	go.ralva.dev/lib/email v0.8.0
 	go.ralva.dev/lib/errkind v0.7.0
-	go.ralva.dev/lib/http/rest v0.21.0
+	go.ralva.dev/lib/http/rest v0.21.1
 	go.ralva.dev/lib/outbox v0.6.0
 	go.ralva.dev/lib/webpush v0.9.0
 	golang.org/x/sync v0.25.0
