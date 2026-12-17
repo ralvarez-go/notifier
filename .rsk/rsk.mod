@@ -16,6 +16,7 @@ pinned = ["rsk-guide", "repo-tooling-architect", "go-architect", "docs-architect
   go-architect = "*"
   guardrail-builder = "*"
   hexagonal-architecture = "*"
+  notebook-source-writer = "*"
   repo-tooling-architect = "*"
   rsk-guide = "*"
   sql-architect = "*"
