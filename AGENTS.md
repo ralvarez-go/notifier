@@ -10,6 +10,7 @@ in `notifier-service`. Design: `libraries/go/identity/docs/designs/2026-10-31-ou
 
 - `task test` (`go test -race -count=1 ./...`; the `postgres` package starts a container),
   `task lint`, `task check` is the full gate, `task fmt`, `task sqlc:generate`, `task tag VERSION=x.y.z`
+- `task scan:deps` — osv-scanner over every lockfile, all ecosystems (advisory; needs network).
 
 ## Layout
 
