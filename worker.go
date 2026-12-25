@@ -35,6 +35,9 @@ type WorkerConfig struct {
 	// Limits returns an application's rate limits; nil means no application has
 	// any. The worker enforces them by deferring jobs.
 	Limits func(application string) RateLimits
+	// Suppressions, when set, skips email sends to suppressed addresses and
+	// finishes the delivery permanently with ReasonSuppressed.
+	Suppressions SuppressionChecker
 	// Rand returns a uniform value in [0, 1); nil means math/rand/v2. It drives the
 	// retry jitter, so a test can pin the delay.
 	Rand func() float64
@@ -151,6 +154,18 @@ func (w *Worker) settle(ctx context.Context, job Job, now time.Time) error {
 	attempts := job.Attempts + 1
 
 	started := w.cfg.Now()
+	if job.Payload.Channel == ChannelEmail && w.cfg.Suppressions != nil {
+		if _, suppressed, checkErr := w.cfg.Suppressions.IsSuppressed(ctx, job.Delivery.Application, job.Payload.Recipient); checkErr != nil {
+			return checkErr
+		} else if suppressed {
+			w.cfg.Logger.InfoContext(ctx, "email send skipped: recipient suppressed",
+				"delivery", job.Delivery.ID, "application", job.Delivery.Application)
+
+			return w.outbox.Finish(ctx, job.Delivery.ID, StatusFailed, attempts, Attempt{
+				StartedAt: started, Took: w.cfg.Now().Sub(started), Reason: ReasonSuppressed,
+			})
+		}
+	}
 	sendErr := w.send(ctx, job)
 	attempt := Attempt{StartedAt: started, Took: w.cfg.Now().Sub(started)}
 	if sendErr == nil {
