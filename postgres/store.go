@@ -129,9 +129,7 @@ func (s *Store) Enqueue(
 	}
 
 	var stored db.Delivery
-	err = postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-
+	insertBoth := func(q *db.Queries) error {
 		row, insertErr := q.InsertDelivery(ctx, db.InsertDeliveryParams{
 			ID:             postgres.UUIDOf(id),
 			Application:    delivery.Application,
@@ -148,7 +146,14 @@ func (s *Store) Enqueue(
 		return q.InsertOutbox(ctx, db.InsertOutboxParams{
 			ID: postgres.UUIDOf(id), Topic: string(delivery.Channel), Payload: body,
 		})
-	})
+	}
+	if tx, ok := postgres.TxFromContext(ctx); ok {
+		err = insertBoth(s.q.WithTx(tx))
+	} else {
+		err = postgres.RunInTx(ctx, s.pool, func(tx pgx.Tx) error {
+			return insertBoth(s.q.WithTx(tx))
+		})
+	}
 	if err != nil {
 		return notifier.Delivery{}, postgres.MapErr(err, "enqueue delivery")
 	}
