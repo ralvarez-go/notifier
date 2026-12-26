@@ -78,6 +78,18 @@ type DeliveryAttempt struct {
 	NextAttemptAt pgtype.Timestamptz `json:"next_attempt_at"`
 }
 
+type EmailSuppression struct {
+	ID              pgtype.UUID        `json:"id"`
+	Application     string             `json:"application"`
+	Address         string             `json:"address"`
+	Reason          string             `json:"reason"`
+	Source          string             `json:"source"`
+	ProviderEventID string             `json:"provider_event_id"`
+	DeliveryID      pgtype.UUID        `json:"delivery_id"`
+	CreatedAt       time.Time          `json:"created_at"`
+	RemovedAt       pgtype.Timestamptz `json:"removed_at"`
+}
+
 type EventOutbox struct {
 	EventID        pgtype.UUID        `json:"event_id"`
 	Kind           string             `json:"kind"`
@@ -105,6 +117,12 @@ type Outbox struct {
 	Attempts      int32              `json:"attempts"`
 	NextAttemptAt time.Time          `json:"next_attempt_at"`
 	LeaseToken    pgtype.UUID        `json:"lease_token"`
+}
+
+type ProviderWebhookEvent struct {
+	Provider   string    `json:"provider"`
+	EventID    string    `json:"event_id"`
+	ReceivedAt time.Time `json:"received_at"`
 }
 
 type SenderDomainCheck struct {
