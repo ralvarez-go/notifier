@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
+	libpg "go.ralva.dev/lib/db/postgres"
 	"go.ralva.dev/lib/db/postgres/migrate"
 	"go.ralva.dev/lib/db/postgres/pgtest"
 	"go.ralva.dev/lib/errkind"
@@ -17,9 +19,10 @@ import (
 	"go.ralva.dev/notifier/postgres"
 )
 
-// newStore starts a throwaway Postgres with the service migrations applied and
-// returns a Store over it. It is skipped under -short (no Docker).
-func newStore(t *testing.T) *postgres.Store {
+// newStoreAndPool starts a throwaway Postgres with the service migrations
+// applied and returns both the Store and its underlying pool. Skipped under
+// -short (no Docker).
+func newStoreAndPool(t *testing.T) (*postgres.Store, *pgxpool.Pool) {
 	t.Helper()
 
 	pool := pgtest.NewPool(t, pgtest.Config{ //nolint:exhaustruct // the migrate hook is the whole config
@@ -30,7 +33,16 @@ func newStore(t *testing.T) *postgres.Store {
 		},
 	})
 
-	return postgres.New(pool)
+	return postgres.New(pool), pool
+}
+
+// newStore starts a throwaway Postgres with the service migrations applied and
+// returns a Store over it. It is skipped under -short (no Docker).
+func newStore(t *testing.T) *postgres.Store {
+	t.Helper()
+
+	store, _ := newStoreAndPool(t)
+	return store
 }
 
 // kindOf returns the corekit kind of err, or KindUnknown.
@@ -215,4 +227,44 @@ func TestStore_listFiltersByStatusAndFailureReason(t *testing.T) {
 	none, err := store.List(ctx, "finance", notifier.ListFilter{FailureReason: "something_else"}, notifier.Page{Size: 10})
 	require.NoError(t, err)
 	require.Empty(t, none.Deliveries)
+}
+
+func TestStore_enqueueJoinsAmbientTransaction(t *testing.T) {
+	store, pool := newStoreAndPool(t)
+	ctx := t.Context()
+	txr := libpg.NewTransactor(pool)
+	sentinel := errors.New("abort caller transaction")
+
+	err := txr.WithinTx(ctx, func(txCtx context.Context) error {
+		_, enqueueErr := store.Enqueue(txCtx, newDelivery(t, "finance", "tx-rollback"), payload())
+		require.NoError(t, enqueueErr)
+		return sentinel
+	})
+	require.ErrorIs(t, err, sentinel)
+
+	_, ok, err := store.FindByKey(ctx, "finance", "tx-rollback")
+	require.NoError(t, err)
+	require.False(t, ok, "rolled-back ambient tx must discard the delivery")
+
+	jobs, err := store.Claim(ctx, time.Now().Add(time.Second), 10, time.Minute)
+	require.NoError(t, err)
+	require.Empty(t, jobs, "rolled-back ambient tx must discard the outbox job")
+
+	var committed notifier.Delivery
+	err = txr.WithinTx(ctx, func(txCtx context.Context) error {
+		var enqueueErr error
+		committed, enqueueErr = store.Enqueue(txCtx, newDelivery(t, "finance", "tx-commit"), payload())
+		return enqueueErr
+	})
+	require.NoError(t, err)
+
+	found, ok, err := store.FindByKey(ctx, "finance", "tx-commit")
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, committed.ID, found.ID)
+
+	jobs, err = store.Claim(ctx, time.Now().Add(time.Second), 10, time.Minute)
+	require.NoError(t, err)
+	require.Len(t, jobs, 1)
+	require.Equal(t, committed.ID, jobs[0].Delivery.ID)
 }
