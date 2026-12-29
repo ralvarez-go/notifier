@@ -10,8 +10,7 @@ across the `projects/` tree on 2026-12-27 (task + rule); the `libraries/` tree w
 in scope.
 
 Work:
-- add the `docs:diagrams` task (copy from
-  `ralvarez-studio/automation-labs-coding-agents-benchmarks`);
+- add the `docs:diagrams` task (render `docs/diagrams/` sources to committed SVGs);
 - add the `## Diagrams` rule section to `docs/README.md` when the docs tree exists
   (do not scaffold a new docs tree for this item).
 
